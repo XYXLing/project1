@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,35 +7,51 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.api.knowledge import get_knowledge_service
 from app.core.database import Base, get_db
 from app.main import app
+from app.services.knowledge_service import KnowledgeService
 
 
 @pytest.fixture
-def client() -> Generator[TestClient, None, None]:
+def test_session_factory() -> Generator[sessionmaker[Session], None, None]:
     test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    testing_session = sessionmaker(
+    session_factory = sessionmaker(
         bind=test_engine,
         autoflush=False,
         expire_on_commit=False,
     )
     Base.metadata.create_all(bind=test_engine)
+    yield session_factory
+    Base.metadata.drop_all(bind=test_engine)
+    test_engine.dispose()
+
+
+@pytest.fixture
+def knowledge_service(tmp_path: Path) -> KnowledgeService:
+    return KnowledgeService(tmp_path / "knowledge")
+
+
+@pytest.fixture
+def client(
+    test_session_factory: sessionmaker[Session],
+    knowledge_service: KnowledgeService,
+) -> Generator[TestClient, None, None]:
 
     def override_get_db() -> Generator[Session, None, None]:
-        db = testing_session()
+        db = test_session_factory()
         try:
             yield db
         finally:
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_knowledge_service] = lambda: knowledge_service
     with TestClient(app) as test_client:
         yield test_client
 
     app.dependency_overrides.clear()
-    Base.metadata.drop_all(bind=test_engine)
-    test_engine.dispose()

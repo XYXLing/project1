@@ -1,8 +1,10 @@
 from fastapi import FastAPI
 
+from app.api.knowledge import router as knowledge_router
 from app.api.projects import router as projects_router
 
 app = FastAPI(title="Pet Content Platform")
+app.include_router(knowledge_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
 
 

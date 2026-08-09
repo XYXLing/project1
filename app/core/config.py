@@ -10,6 +10,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 class Settings(BaseSettings):
     app_name: str = "Pet Content Platform"
     database_url: str = f"sqlite:///{(DATA_DIR / 'app.db').as_posix()}"
+    knowledge_dir: Path = DATA_DIR / "knowledge"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
