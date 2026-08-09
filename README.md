@@ -1,6 +1,6 @@
 # Pet Content Platform
 
-面向初学者逐步构建的宠物内容智能运营平台。当前完成阶段四：FastAPI、SQLite、本地知识库，以及离线 Fake AI Provider 和带引用的结构化文案。
+面向初学者逐步构建的宠物内容智能运营平台。当前完成阶段五：FastAPI、SQLite、本地知识库、离线 Fake AI Provider，以及可挂起和恢复的 LangGraph 人工审核工作流。
 
 ## 环境安装
 
@@ -90,7 +90,49 @@ GET /api/v1/knowledge/documents
 
 `ContentService.generate_draft_version()` 会加载真实知识 Chunk、调用 Provider、执行免责声明和医疗安全校验，然后新增 `DraftVersion` 和 `Citation`。重复生成只新增版本，不覆盖历史文案。
 
-本阶段不增加公开 AI API，也不需要网络或模型 API Key。第五阶段会通过 LangGraph 工作流调用这些 Service。
+Fake Provider 本身不需要网络或模型 API Key，LangGraph 工作流通过 `ContentService` 调用它并保存带引用的文案版本。
+
+## 阶段五 LangGraph 审核工作流
+
+启动工作流时指定物种、生命周期和选题关键词：
+
+```http
+POST /api/v1/projects/{project_id}/workflow/start
+
+{
+  "species": "cat",
+  "life_stage": "adult",
+  "seed_terms": ["呕吐"]
+}
+```
+
+工作流生成候选选题后会在 `wait_for_topic_selection` 挂起。使用候选选题 ID 恢复：
+
+```http
+POST /api/v1/projects/{project_id}/topic/select
+
+{
+  "topic_id": "候选选题 ID"
+}
+```
+
+文案生成并校验后会在 `wait_for_review` 再次挂起。审核支持批准以及两类退回：
+
+```http
+POST /api/v1/reviews/{review_id}/approve
+
+POST /api/v1/reviews/{review_id}/reject
+
+{
+  "rejection_type": "expression",
+  "feedback": "表达需要更易懂"
+}
+```
+
+- `expression`：保留原知识证据，重新生成文案。
+- `fact`：重新检索知识证据，再生成文案。
+
+流程状态保存在 SQLite Checkpointer 的 `data/checkpoints.db`。服务重启后仍可用原 `thread_id` 从选题或审核位置继续。`generate_artifacts` 在本阶段只是流程节点，第六阶段才会真正生成渠道文件。
 
 ## 测试和代码检查
 
@@ -100,4 +142,4 @@ ruff check .
 ruff format --check .
 ```
 
-当前版本实现健康检查、内容项目创建与查询、本地知识上传检索、Fake AI 结构化生成、引用追踪、安全校验和文案版本保留。第五阶段将接入 LangGraph 审核工作流。
+当前版本实现健康检查、内容项目创建与查询、本地知识上传检索、Fake AI 结构化生成、引用追踪、安全校验、文案版本保留和 LangGraph 人工审核闭环。第六阶段将生成渠道产物和 ZIP 导出包。

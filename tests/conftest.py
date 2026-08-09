@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -10,7 +11,9 @@ from sqlalchemy.pool import StaticPool
 from app.api.knowledge import get_knowledge_service
 from app.core.database import Base, get_db
 from app.main import app
+from app.providers.fake import FakeAIProvider
 from app.services.knowledge_service import KnowledgeService
+from app.workflows.graph import WorkflowEngine, get_workflow_engine
 
 
 @pytest.fixture
@@ -37,9 +40,23 @@ def knowledge_service(tmp_path: Path) -> KnowledgeService:
 
 
 @pytest.fixture
+def workflow_engine(
+    test_session_factory: sessionmaker[Session],
+    knowledge_service: KnowledgeService,
+) -> WorkflowEngine:
+    return WorkflowEngine(
+        test_session_factory,
+        provider=FakeAIProvider(),
+        knowledge_service=knowledge_service,
+        checkpointer=InMemorySaver(),
+    )
+
+
+@pytest.fixture
 def client(
     test_session_factory: sessionmaker[Session],
     knowledge_service: KnowledgeService,
+    workflow_engine: WorkflowEngine,
 ) -> Generator[TestClient, None, None]:
 
     def override_get_db() -> Generator[Session, None, None]:
@@ -51,6 +68,7 @@ def client(
 
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_knowledge_service] = lambda: knowledge_service
+    app.dependency_overrides[get_workflow_engine] = lambda: workflow_engine
     with TestClient(app) as test_client:
         yield test_client
 
