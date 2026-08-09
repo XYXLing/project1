@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 
+from app.api.projects import router as projects_router
+
 app = FastAPI(title="Pet Content Platform")
+app.include_router(projects_router, prefix="/api/v1")
 
 
 @app.get("/api/v1/health")
