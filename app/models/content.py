@@ -64,3 +64,33 @@ class Citation(Base):
     )
 
     draft_version: Mapped[DraftVersion] = relationship(back_populates="citations")
+
+
+class Artifact(Base):
+    __tablename__ = "artifacts"
+    __table_args__ = (
+        UniqueConstraint(
+            "draft_version_id",
+            "artifact_type",
+            name="uq_artifacts_draft_type",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid4())
+    )
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("content_projects.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    draft_version_id: Mapped[str] = mapped_column(
+        ForeignKey("draft_versions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    artifact_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    file_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
+    )

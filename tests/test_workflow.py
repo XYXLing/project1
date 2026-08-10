@@ -11,6 +11,7 @@ from app.models.content import DraftVersion
 from app.models.workflow import ReviewTask
 from app.providers.fake import FakeAIProvider
 from app.schemas.workflow import RejectionType, WorkflowStartRequest
+from app.services.artifact_service import ArtifactService
 from app.services.knowledge_service import KnowledgeService
 from app.workflows.graph import WorkflowEngine
 from tests.test_workflow_api import (
@@ -117,10 +118,17 @@ def test_sqlite_checkpointer_resumes_same_thread_after_engine_recreation(
     checkpoint_path = tmp_path / "workflow-checkpoints.db"
 
     connection_one = sqlite3.connect(checkpoint_path, check_same_thread=False)
+    provider_one = FakeAIProvider()
     engine_one = WorkflowEngine(
         test_session_factory,
-        provider=FakeAIProvider(),
+        provider=provider_one,
         knowledge_service=knowledge_service,
+        artifact_service=ArtifactService(
+            provider_one,
+            generated_dir=tmp_path / "generated",
+            export_dir=tmp_path / "exports",
+            template_dir=Path(__file__).parents[1] / "app" / "templates",
+        ),
         checkpointer=SqliteSaver(connection_one),
         checkpoint_connection=connection_one,
     )
@@ -139,10 +147,17 @@ def test_sqlite_checkpointer_resumes_same_thread_after_engine_recreation(
     connection_one.close()
 
     connection_two = sqlite3.connect(checkpoint_path, check_same_thread=False)
+    provider_two = FakeAIProvider()
     engine_two = WorkflowEngine(
         test_session_factory,
-        provider=FakeAIProvider(),
+        provider=provider_two,
         knowledge_service=knowledge_service,
+        artifact_service=ArtifactService(
+            provider_two,
+            generated_dir=tmp_path / "generated",
+            export_dir=tmp_path / "exports",
+            template_dir=Path(__file__).parents[1] / "app" / "templates",
+        ),
         checkpointer=SqliteSaver(connection_two),
         checkpoint_connection=connection_two,
     )
@@ -155,10 +170,17 @@ def test_sqlite_checkpointer_resumes_same_thread_after_engine_recreation(
     connection_two.close()
 
     connection_three = sqlite3.connect(checkpoint_path, check_same_thread=False)
+    provider_three = FakeAIProvider()
     engine_three = WorkflowEngine(
         test_session_factory,
-        provider=FakeAIProvider(),
+        provider=provider_three,
         knowledge_service=knowledge_service,
+        artifact_service=ArtifactService(
+            provider_three,
+            generated_dir=tmp_path / "generated",
+            export_dir=tmp_path / "exports",
+            template_dir=Path(__file__).parents[1] / "app" / "templates",
+        ),
         checkpointer=SqliteSaver(connection_three),
         checkpoint_connection=connection_three,
     )

@@ -1,6 +1,8 @@
 # Pet Content Platform
 
-面向初学者逐步构建的宠物内容智能运营平台。当前完成阶段五：FastAPI、SQLite、本地知识库、离线 Fake AI Provider，以及可挂起和恢复的 LangGraph 人工审核工作流。
+面向初学者逐步构建的宠物内容智能运营平台。当前完成阶段六：FastAPI、SQLite、本地知识库、离线 Fake AI Provider、LangGraph 人工审核工作流，以及审核后多渠道内容生成和 ZIP 导出。
+
+当前仍然不需要 LLM API Key。项目使用确定性的 `FakeAIProvider`，便于先验证完整业务链路和自动化测试。
 
 ## 环境安装
 
@@ -13,7 +15,7 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-如果 PowerShell 阻止激活脚本，可临时执行：
+如果 PowerShell 阻止激活脚本，可在当前终端临时执行：
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -21,25 +23,19 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## 启动服务
 
-首次启动前创建或升级数据库：
+首次启动或代码更新后，先升级数据库：
 
 ```powershell
 alembic upgrade head
-```
-
-然后启动 API：
-
-```powershell
 uvicorn app.main:app --reload
 ```
 
-健康检查接口：`GET http://127.0.0.1:8000/api/v1/health`
+- 健康检查：`GET http://127.0.0.1:8000/api/v1/health`
+- Swagger 文档：`http://127.0.0.1:8000/docs`
 
-API 文档：`http://127.0.0.1:8000/docs`
+## 核心使用流程
 
-## 阶段二接口
-
-创建内容项目：
+### 1. 创建项目
 
 ```http
 POST /api/v1/projects
@@ -50,51 +46,24 @@ Content-Type: application/json
 }
 ```
 
-根据 ID 查询项目：
+项目查询：`GET /api/v1/projects/{project_id}`。
 
-```http
-GET /api/v1/projects/{project_id}
-```
-
-开发数据库保存在 `data/app.db`，该文件不会提交到 Git。
-
-## 阶段三知识库
-
-知识上传接口：
+### 2. 上传本地知识文档
 
 ```http
 POST /api/v1/knowledge/documents
 Content-Type: multipart/form-data
 ```
 
-表单字段包括 `file`、`title`、`species`、`life_stage` 和 `source_name`。目前只接受 UTF-8 编码的 `.md` 与 `.txt` 文件：
+表单字段包括 `file`、`title`、`species`、`life_stage` 和 `source_name`。当前只接受 UTF-8 编码的 `.md` 和 `.txt` 文件。
 
 - `species`：`cat` 或 `dog`
 - `life_stage`：`young`、`adult` 或 `senior`
+- 文档列表：`GET /api/v1/knowledge/documents`
 
-查询已上传文档：
+原始文件保存到 `data/knowledge/`，内容按段落切分后写入 SQLite，并通过关键词重合度检索。
 
-```http
-GET /api/v1/knowledge/documents
-```
-
-原始文件保存在 `data/knowledge/`，内容会按段落切分并写入 SQLite。内部 `KnowledgeService.search()` 会按物种和生命周期过滤，再使用关键词重合分数返回前 5 条结果。
-
-## 阶段四 Fake AI Provider
-
-`AIProvider` 定义选题、结构化文案、小红书文案和卡片计划的统一异步接口。默认 `FakeAIProvider` 完全离线、相同输入返回相同输出，并支持以下测试模式：
-
-- `success`：根据传入证据生成结构化文案。
-- `insufficient_evidence`：模拟证据不足并拒绝生成。
-- `fail_once`：第一次调用失败，后续调用恢复正常。
-
-`ContentService.generate_draft_version()` 会加载真实知识 Chunk、调用 Provider、执行免责声明和医疗安全校验，然后新增 `DraftVersion` 和 `Citation`。重复生成只新增版本，不覆盖历史文案。
-
-Fake Provider 本身不需要网络或模型 API Key，LangGraph 工作流通过 `ContentService` 调用它并保存带引用的文案版本。
-
-## 阶段五 LangGraph 审核工作流
-
-启动工作流时指定物种、生命周期和选题关键词：
+### 3. 启动工作流并选择主题
 
 ```http
 POST /api/v1/projects/{project_id}/workflow/start
@@ -106,33 +75,61 @@ POST /api/v1/projects/{project_id}/workflow/start
 }
 ```
 
-工作流生成候选选题后会在 `wait_for_topic_selection` 挂起。使用候选选题 ID 恢复：
+工作流生成候选主题后，在 `wait_for_topic_selection` 暂停。使用候选主题 ID 恢复：
 
 ```http
 POST /api/v1/projects/{project_id}/topic/select
 
 {
-  "topic_id": "候选选题 ID"
+  "topic_id": "候选主题 ID"
 }
 ```
 
-文案生成并校验后会在 `wait_for_review` 再次挂起。审核支持批准以及两类退回：
+### 4. 人工审核
+
+草稿生成后，工作流在 `wait_for_review` 暂停：
 
 ```http
 POST /api/v1/reviews/{review_id}/approve
+```
 
+也可以退回修改：
+
+```http
 POST /api/v1/reviews/{review_id}/reject
 
 {
   "rejection_type": "expression",
-  "feedback": "表达需要更易懂"
+  "feedback": "表达需要更容易理解"
 }
 ```
 
 - `expression`：保留原知识证据，重新生成文案。
 - `fact`：重新检索知识证据，再生成文案。
 
-流程状态保存在 SQLite Checkpointer 的 `data/checkpoints.db`。服务重启后仍可用原 `thread_id` 从选题或审核位置继续。`generate_artifacts` 在本阶段只是流程节点，第六阶段才会真正生成渠道文件。
+### 5. 查看草稿、产物并导出
+
+审核通过后，工作流自动生成：
+
+- `xiaohongshu.txt`：小红书文案、话题标签和免责声明。
+- `wechat.html`：带引用来源的微信公众号 HTML，动态内容自动转义。
+- `card-plan.json`：固定三张卡片的内容计划。
+
+相关接口：
+
+```http
+GET  /api/v1/projects/{project_id}/drafts
+GET  /api/v1/projects/{project_id}/artifacts
+POST /api/v1/projects/{project_id}/export
+```
+
+导出的 ZIP 还包含 `citations.json` 和 `manifest.json`，可以追踪草稿使用的真实知识片段。生成文件位于 `data/generated/`，ZIP 位于 `data/exports/`，这些运行时文件不会提交到 Git。
+
+## Fake AI Provider
+
+`AIProvider` 定义选题、结构化草稿、小红书文案和卡片计划的统一异步接口。默认 `FakeAIProvider` 完全离线、相同输入返回相同输出，并支持成功、证据不足和首次失败等测试模式。
+
+后续接入真实 LLM 时，只需新增一个实现 `AIProvider` 的 Provider，并通过环境变量读取 API Key；知识检索、引用、安全校验、审核、产物和导出流程无需重写。
 
 ## 测试和代码检查
 
@@ -140,6 +137,5 @@ POST /api/v1/reviews/{review_id}/reject
 pytest
 ruff check .
 ruff format --check .
+alembic check
 ```
-
-当前版本实现健康检查、内容项目创建与查询、本地知识上传检索、Fake AI 结构化生成、引用追踪、安全校验、文案版本保留和 LangGraph 人工审核闭环。第六阶段将生成渠道产物和 ZIP 导出包。

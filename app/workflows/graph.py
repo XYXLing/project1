@@ -28,6 +28,7 @@ from app.schemas.workflow import (
     WorkflowStartRequest,
     WorkflowStatus,
 )
+from app.services.artifact_service import ArtifactService
 from app.services.content_service import ContentService
 from app.services.draft_validation import REQUIRED_DISCLAIMER
 from app.services.knowledge_service import KnowledgeService
@@ -57,12 +58,14 @@ class WorkflowEngine:
         *,
         provider: AIProvider,
         knowledge_service: KnowledgeService,
+        artifact_service: ArtifactService,
         checkpointer: BaseCheckpointSaver[Any],
         checkpoint_connection: sqlite3.Connection | None = None,
     ) -> None:
         self.session_factory = session_factory
         self.provider = provider
         self.knowledge_service = knowledge_service
+        self.artifact_service = artifact_service
         self.checkpointer = checkpointer
         self._checkpoint_connection = checkpoint_connection
         self.graph = self._build_graph()
@@ -449,6 +452,16 @@ class WorkflowEngine:
 
     def _generate_artifacts(self, state: WorkflowState) -> dict[str, Any]:
         with self.session_factory() as db:
+            draft_version_id = state["draft_version_id"]
+            if draft_version_id is None:
+                raise WorkflowExecutionError("Draft version not found")
+            asyncio.run(
+                self.artifact_service.generate_for_draft(
+                    db,
+                    project_id=state["project_id"],
+                    draft_version_id=draft_version_id,
+                )
+            )
             self._update_run(
                 db,
                 state["thread_id"],
@@ -556,10 +569,17 @@ class WorkflowEngine:
 def get_workflow_engine() -> WorkflowEngine:
     connection = sqlite3.connect(settings.checkpoint_db_path, check_same_thread=False)
     checkpointer = SqliteSaver(connection)
+    provider = FakeAIProvider()
     return WorkflowEngine(
         SessionLocal,
-        provider=FakeAIProvider(),
+        provider=provider,
         knowledge_service=KnowledgeService(settings.knowledge_dir),
+        artifact_service=ArtifactService(
+            provider,
+            generated_dir=settings.generated_dir,
+            export_dir=settings.export_dir,
+            template_dir=settings.template_dir,
+        ),
         checkpointer=checkpointer,
         checkpoint_connection=connection,
     )

@@ -12,6 +12,7 @@ from app.api.knowledge import get_knowledge_service
 from app.core.database import Base, get_db
 from app.main import app
 from app.providers.fake import FakeAIProvider
+from app.services.artifact_service import ArtifactService
 from app.services.knowledge_service import KnowledgeService
 from app.workflows.graph import WorkflowEngine, get_workflow_engine
 
@@ -43,11 +44,19 @@ def knowledge_service(tmp_path: Path) -> KnowledgeService:
 def workflow_engine(
     test_session_factory: sessionmaker[Session],
     knowledge_service: KnowledgeService,
+    tmp_path: Path,
 ) -> WorkflowEngine:
+    provider = FakeAIProvider()
     return WorkflowEngine(
         test_session_factory,
-        provider=FakeAIProvider(),
+        provider=provider,
         knowledge_service=knowledge_service,
+        artifact_service=ArtifactService(
+            provider,
+            generated_dir=tmp_path / "generated",
+            export_dir=tmp_path / "exports",
+            template_dir=Path(__file__).parents[1] / "app" / "templates",
+        ),
         checkpointer=InMemorySaver(),
     )
 

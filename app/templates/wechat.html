@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ draft.title }}</title>
+</head>
+<body style="margin:0;background:#f6f7f9;color:#253238;font-family:Arial,'Microsoft YaHei',sans-serif;">
+  <article style="max-width:760px;margin:0 auto;padding:32px;background:#ffffff;line-height:1.8;">
+    <h1 style="color:#176b5b;line-height:1.35;">{{ draft.title }}</h1>
+    <p style="font-size:17px;color:#53636a;">{{ draft.summary }}</p>
+
+    <h2 style="color:#176b5b;">问题概述</h2>
+    <p>{{ draft.problem_overview }}</p>
+
+    <h2 style="color:#176b5b;">可能情况</h2>
+    <ul>
+    {% for item in draft.possible_causes %}
+      <li>{{ item }}</li>
+    {% endfor %}
+    </ul>
+
+    <h2 style="color:#176b5b;">观察清单</h2>
+    <ol>
+    {% for item in draft.checklist %}
+      <li>{{ item }}</li>
+    {% endfor %}
+    </ol>
+
+    <section style="padding:16px;border-left:4px solid #d95d39;background:#fff4ef;">
+      <h2 style="margin-top:0;color:#a64228;">需要联系兽医的信号</h2>
+      <ul>
+      {% for item in draft.seek_vet_signals %}
+        <li>{{ item }}</li>
+      {% endfor %}
+      </ul>
+    </section>
+
+    <h2 style="color:#176b5b;">常见误区</h2>
+    <ul>
+    {% for item in draft.common_mistakes %}
+      <li>{{ item }}</li>
+    {% endfor %}
+    </ul>
+
+    <p>{{ draft.conclusion }}</p>
+    <p style="padding:12px;background:#eef5f3;font-weight:bold;">{{ draft.disclaimer }}</p>
+
+    <hr style="border:0;border-top:1px solid #d9e0e3;margin:32px 0;">
+    <h2 style="color:#176b5b;">引用来源</h2>
+    <ol>
+    {% for citation in citations %}
+      <li>
+        <strong>{{ citation.document_title }}</strong> · {{ citation.source_name }} · {{ citation.source_location }}
+        <blockquote style="margin:8px 0 16px;padding-left:12px;border-left:3px solid #b8c6c2;color:#53636a;">{{ citation.excerpt }}</blockquote>
+      </li>
+    {% endfor %}
+    </ol>
+  </article>
+</body>
+</html>

@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     app_name: str = "Pet Content Platform"
     database_url: str = f"sqlite:///{(DATA_DIR / 'app.db').as_posix()}"
     knowledge_dir: Path = DATA_DIR / "knowledge"
+    generated_dir: Path = DATA_DIR / "generated"
+    export_dir: Path = DATA_DIR / "exports"
+    template_dir: Path = PROJECT_ROOT / "app" / "templates"
     checkpoint_db_path: Path = DATA_DIR / "checkpoints.db"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
