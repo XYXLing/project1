@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="宠物内容运营工作台">
+  <title>{{ app_name }} · 工作台</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <script src="{{ url_for('static', path='/js/dashboard.js') }}" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="工作流程导航">
+      <div class="brand-block">
+        <p class="brand-kicker">PET CONTENT STUDIO</p>
+        <a class="brand-name" href="/ui">宠物内容工作台</a>
+        <p class="brand-note">从可靠知识，到可发布内容。</p>
+      </div>
+
+      <nav class="workflow-nav" aria-label="内容制作步骤">
+        <button class="nav-step is-active" type="button" data-view="project" aria-current="step">
+          <span class="step-number">01</span>
+          <span><strong>建立项目</strong><small>确定这次内容任务</small></span>
+        </button>
+        <button class="nav-step" type="button" data-view="knowledge">
+          <span class="step-number">02</span>
+          <span><strong>准备知识</strong><small>上传可靠的本地资料</small></span>
+        </button>
+        <button class="nav-step" type="button" data-view="topic">
+          <span class="step-number">03</span>
+          <span><strong>选择主题</strong><small>启动工作流并挑选方向</small></span>
+        </button>
+        <button class="nav-step" type="button" data-view="review">
+          <span class="step-number">04</span>
+          <span><strong>审核草稿</strong><small>检查事实、表达与风险</small></span>
+        </button>
+        <button class="nav-step" type="button" data-view="outputs">
+          <span class="step-number">05</span>
+          <span><strong>查看产物</strong><small>预览三个渠道版本</small></span>
+        </button>
+        <button class="nav-step" type="button" data-view="export">
+          <span class="step-number">06</span>
+          <span><strong>打包导出</strong><small>下载完整发布材料</small></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-status">
+        <span class="status-dot" id="apiStatusDot" aria-hidden="true"></span>
+        <span><strong id="apiStatusText">正在连接服务</strong><small>FastAPI 本地环境</small></span>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="workspace-header">
+        <div>
+          <p class="eyebrow">阶段七 · 管理页面 v0</p>
+          <h1 id="pageTitle">先建立一个内容项目</h1>
+          <p class="page-summary" id="pageSummary">项目是整条内容工作流的容器。创建后，页面会记住它，方便你继续下一步。</p>
+        </div>
+        <div class="project-chip" id="projectChip" hidden>
+          <span>当前项目</span>
+          <strong id="projectChipTitle"></strong>
+        </div>
+      </header>
+
+      <section class="view-panel is-active" id="view-project" aria-labelledby="pageTitle">
+        <div class="split-grid">
+          <article class="primary-panel">
+            <div class="panel-heading">
+              <span class="section-index">01 / 06</span>
+              <div>
+                <h2>创建内容项目</h2>
+                <p>用一个清晰的标题描述这次要完成的内容。</p>
+              </div>
+            </div>
+
+            <form id="projectForm" class="stack-form">
+              <label for="projectTitle">项目名称</label>
+              <div class="field-row">
+                <input id="projectTitle" name="title" type="text" maxlength="200" required
+                       placeholder="例如：成年猫呕吐观察指南" autocomplete="off">
+                <button class="button button-primary" type="submit" id="createProjectButton">创建项目</button>
+              </div>
+              <p class="field-hint">建议包含宠物类型、症状或内容主题，之后查找会更容易。</p>
+            </form>
+
+            <div class="feedback" id="projectFeedback" role="status" aria-live="polite" hidden></div>
+          </article>
+
+          <aside class="context-panel">
+            <p class="context-label">这一阶段会完成什么</p>
+            <ol class="quiet-list">
+              <li><span>1</span>建立独立的内容任务</li>
+              <li><span>2</span>关联知识、草稿和审核记录</li>
+              <li><span>3</span>保存后续生成的渠道产物</li>
+            </ol>
+            <p class="privacy-note">所有数据目前保存在本机 SQLite，不会自动上传到外部服务。</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-knowledge" aria-labelledby="knowledgeTitle">
+        <div class="panel-heading">
+          <span class="section-index">02 / 06</span>
+          <div>
+            <h2 id="knowledgeTitle">准备知识资料</h2>
+            <p>上传 Markdown 或文本文件，让后续草稿有真实依据。</p>
+          </div>
+        </div>
+        <div class="placeholder-module">
+          <div class="placeholder-copy">
+            <span class="module-tag">UPLOAD MODULE</span>
+            <h3>知识上传区</h3>
+            <p>下一版将在这里接入文件选择、物种、生命阶段和来源信息，并显示已有文档。</p>
+          </div>
+          <div class="upload-outline" aria-hidden="true"><span>MD / TXT</span><strong>文件拖放区域</strong></div>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-topic" aria-labelledby="topicTitle">
+        <div class="panel-heading">
+          <span class="section-index">03 / 06</span>
+          <div>
+            <h2 id="topicTitle">启动工作流并选择主题</h2>
+            <p>根据宠物类型、生命阶段和关键词生成候选方向。</p>
+          </div>
+        </div>
+        <div class="topic-preview" aria-label="候选主题布局预览">
+          <div class="filter-placeholder"><span>物种</span><span>生命阶段</span><span>关键词</span><button disabled>生成候选主题</button></div>
+          <div class="empty-state"><span class="empty-mark">03</span><h3>候选主题将在这里出现</h3><p>先完成项目和知识准备，再启动内容工作流。</p></div>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-review" aria-labelledby="reviewTitle">
+        <div class="panel-heading">
+          <span class="section-index">04 / 06</span>
+          <div>
+            <h2 id="reviewTitle">在发布前认真审核</h2>
+            <p>草稿正文、风险提示和引用证据会并排呈现。</p>
+          </div>
+        </div>
+        <div class="review-preview">
+          <div class="document-placeholder"><span></span><span></span><span></span><span></span></div>
+          <aside><span class="module-tag">EVIDENCE</span><h3>引用与安全检查</h3><p>确认每条健康建议有知识片段支持，并保留兽医诊疗免责声明。</p></aside>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-outputs" aria-labelledby="outputsTitle">
+        <div class="panel-heading">
+          <span class="section-index">05 / 06</span>
+          <div>
+            <h2 id="outputsTitle">一份草稿，三个渠道版本</h2>
+            <p>批准草稿后自动生成并集中预览。</p>
+          </div>
+        </div>
+        <div class="output-grid">
+          <article><span>TXT</span><h3>小红书文案</h3><p>正文、标签和免责声明</p></article>
+          <article><span>HTML</span><h3>微信文章</h3><p>排版正文和引用来源</p></article>
+          <article><span>JSON</span><h3>三张卡片计划</h3><p>封面、观察和就医提醒</p></article>
+        </div>
+      </section>
+
+      <section class="view-panel" id="view-export" aria-labelledby="exportTitle">
+        <div class="panel-heading">
+          <span class="section-index">06 / 06</span>
+          <div>
+            <h2 id="exportTitle">把完整发布材料带走</h2>
+            <p>渠道文件、引用和清单会汇总成一个 ZIP。</p>
+          </div>
+        </div>
+        <div class="export-preview">
+          <div><span class="package-label">EXPORT PACKAGE</span><h3>等待审核通过</h3><p>完成前面的步骤后，即可在这里下载版本明确、引用可追踪的发布包。</p></div>
+          <button class="button button-primary" type="button" disabled>下载 ZIP</button>
+        </div>
+      </section>
+
+      <footer class="workspace-footer">
+        <span>本地优先 · 当前使用 Fake AI Provider</span>
+        <a href="/docs">打开 API 文档</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

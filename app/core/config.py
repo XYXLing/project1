@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     generated_dir: Path = DATA_DIR / "generated"
     export_dir: Path = DATA_DIR / "exports"
     template_dir: Path = PROJECT_ROOT / "app" / "templates"
+    static_dir: Path = PROJECT_ROOT / "app" / "static"
     checkpoint_db_path: Path = DATA_DIR / "checkpoints.db"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

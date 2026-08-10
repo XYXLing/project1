@@ -131,6 +131,25 @@ POST /api/v1/projects/{project_id}/export
 
 后续接入真实 LLM 时，只需新增一个实现 `AIProvider` 的 Provider，并通过环境变量读取 API Key；知识检索、引用、安全校验、审核、产物和导出流程无需重写。
 
+## 豆包 API 可行性测试
+
+项目提供独立的、可选的豆包 Responses API 连通性检查。它不会替换默认的离线 `FakeAIProvider`，也不会把 API Key 写入代码。
+
+```powershell
+python -m pip install -e ".[llm]"
+$env:DOUBAO_API_KEY = "你的豆包 API Key"
+$env:DOUBAO_MODEL = "doubao-seed-2-0-pro-260215"
+python scripts/test_doubao_api.py
+```
+
+如果还要测试多模态图片输入：
+
+```powershell
+python scripts/test_doubao_api.py --image-url "https://ark-project.tos-cn-beijing.volces.com/doc_image/ark_demo_img_1.png"
+```
+
+成功时会输出 `豆包 API 调用成功` 和模型返回文本；失败时只显示错误原因，不会打印 API Key。当前工作流仍默认使用 `FakeAIProvider`，确认 API 可用后再进行 Provider 替换和完整工作流接入。
+
 ## 测试和代码检查
 
 ```powershell
