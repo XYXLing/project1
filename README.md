@@ -1,6 +1,6 @@
 # Pet Content Platform
 
-面向初学者逐步构建的宠物内容智能运营平台。当前完成阶段六：FastAPI、SQLite、本地知识库、离线 Fake AI Provider、LangGraph 人工审核工作流，以及审核后多渠道内容生成和 ZIP 导出。
+面向初学者逐步构建的宠物内容智能运营平台。当前完成 FastAPI、SQLite、本地知识库、离线 Fake AI Provider、可选 Doubao Provider、LangGraph 人工审核工作流、管理页面 v0，以及审核后多渠道内容生成和 ZIP 导出。
 
 当前仍然不需要 LLM API Key。项目使用确定性的 `FakeAIProvider`，便于先验证完整业务链路和自动化测试。
 
@@ -129,7 +129,25 @@ POST /api/v1/projects/{project_id}/export
 
 `AIProvider` 定义选题、结构化草稿、小红书文案和卡片计划的统一异步接口。默认 `FakeAIProvider` 完全离线、相同输入返回相同输出，并支持成功、证据不足和首次失败等测试模式。
 
-后续接入真实 LLM 时，只需新增一个实现 `AIProvider` 的 Provider，并通过环境变量读取 API Key；知识检索、引用、安全校验、审核、产物和导出流程无需重写。
+`AIProvider` 定义选题、结构化草稿、小红书文案和卡片计划的统一异步接口。`FakeAIProvider` 用于离线开发和自动化测试；`DoubaoAIProvider` 使用火山方舟 OpenAI 兼容 Responses API。两者都接收同样的本地 RAG 证据，因此知识检索、引用、安全校验、审核、产物和导出流程不需要重写。
+
+豆包 Provider 的 RAG 提示词位于 `app/prompts/`，会把真实 `chunk_id`、知识片段内容、物种和生命阶段传给模型；模型返回后，`ContentService` 和 `validate_draft()` 会再次检查免责声明、引用 ID 和安全表达。
+
+默认配置仍是离线模式：
+
+```env
+LLM_PROVIDER=fake
+```
+
+确认真实 API 可用后，在本地 `.env` 中切换：
+
+```env
+LLM_PROVIDER=doubao
+DOUBAO_MODEL=doubao-seed-2-0-pro-260215
+DOUBAO_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+```
+
+同时确保当前终端存在 `DOUBAO_API_KEY`。不要把真实 Key 写入 Git 仓库。
 
 ## 豆包 API 可行性测试
 
@@ -148,7 +166,7 @@ python scripts/test_doubao_api.py
 python scripts/test_doubao_api.py --image-url "https://ark-project.tos-cn-beijing.volces.com/doc_image/ark_demo_img_1.png"
 ```
 
-成功时会输出 `豆包 API 调用成功` 和模型返回文本；失败时只显示错误原因，不会打印 API Key。当前工作流仍默认使用 `FakeAIProvider`，确认 API 可用后再进行 Provider 替换和完整工作流接入。
+成功时会输出 `豆包 API 调用成功` 和模型返回文本；失败时只显示错误原因，不会打印 API Key。自动化测试使用模拟 SDK，不会产生真实 API 费用。
 
 ## 测试和代码检查
 

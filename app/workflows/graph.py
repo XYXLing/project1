@@ -18,7 +18,7 @@ from app.models.content import Citation, DraftVersion
 from app.models.project import ContentProject
 from app.models.workflow import ReviewTask, WorkflowRun
 from app.providers.base import AIProvider, InsufficientEvidenceError
-from app.providers.fake import FakeAIProvider
+from app.providers.factory import create_ai_provider
 from app.schemas.ai import TopicCandidate, TopicContext
 from app.schemas.workflow import (
     RejectionType,
@@ -569,7 +569,7 @@ class WorkflowEngine:
 def get_workflow_engine() -> WorkflowEngine:
     connection = sqlite3.connect(settings.checkpoint_db_path, check_same_thread=False)
     checkpointer = SqliteSaver(connection)
-    provider = FakeAIProvider()
+    provider = create_ai_provider()
     return WorkflowEngine(
         SessionLocal,
         provider=provider,
