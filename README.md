@@ -1,6 +1,6 @@
 # Pet Content Platform
 
-面向初学者逐步构建的宠物内容智能运营平台。当前完成 FastAPI、SQLite、本地知识库、离线 Fake AI Provider、可选 Doubao Provider、LangGraph 人工审核工作流、管理页面 v0，以及审核后多渠道内容生成和 ZIP 导出。
+面向初学者逐步构建的宠物内容智能运营平台。当前完成 FastAPI、SQLite、本地知识库、离线 Fake AI Provider、可选 Doubao Provider、LangGraph 人工审核工作流、完整管理页面，以及审核后多渠道内容生成和 ZIP 导出。
 
 当前仍然不需要 LLM API Key。项目使用确定性的 `FakeAIProvider`，便于先验证完整业务链路和自动化测试。
 
@@ -31,7 +31,22 @@ uvicorn app.main:app --reload
 ```
 
 - 健康检查：`GET http://127.0.0.1:8000/api/v1/health`
+- 管理页面：`http://127.0.0.1:8000/ui`
 - Swagger 文档：`http://127.0.0.1:8000/docs`
+
+## 管理页面
+
+打开 `http://127.0.0.1:8000/ui` 后，可以在同一个页面完成整条内容流程：
+
+1. 创建并记住当前内容项目。
+2. 上传 Markdown 或 TXT 知识文档并查看已入库资料。
+3. 选择物种、生命阶段和关键词，启动 LangGraph 工作流。
+4. 从候选主题中选择一个方向。
+5. 查看结构化草稿和真实引用，批准或按表达/事实问题退回。
+6. 预览小红书文本、微信 HTML 和三张卡片计划。
+7. 下载包含渠道内容、引用和清单的 ZIP。
+
+页面刷新后会根据本地保存的项目 ID 从后端恢复工作流状态。桌面端使用侧栏导航，移动端自动切换为横向步骤导航。页面显示当前 Provider；默认 `fake` 不产生 API 费用，切换 `doubao` 后生成步骤会调用真实模型。
 
 ## 核心使用流程
 

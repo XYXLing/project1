@@ -8,6 +8,10 @@ def test_dashboard_page_loads(client: TestClient) -> None:
     assert "宠物内容工作台" in response.text
     assert "/static/css/dashboard.css" in response.text
     assert "/static/js/dashboard.js" in response.text
+    assert "knowledgeForm" in response.text
+    assert "workflowForm" in response.text
+    assert "approveButton" in response.text
+    assert "downloadExportButton" in response.text
 
 
 def test_dashboard_static_assets_load(client: TestClient) -> None:

@@ -6,6 +6,9 @@
   <meta name="description" content="宠物内容运营工作台">
   <title>{{ app_name }} · 工作台</title>
   <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <script>
+    window.APP_CONFIG = {{ {"llmProvider": llm_provider}|tojson }};
+  </script>
   <script src="{{ url_for('static', path='/js/dashboard.js') }}" defer></script>
 </head>
 <body>
@@ -19,47 +22,42 @@
 
       <nav class="workflow-nav" aria-label="内容制作步骤">
         <button class="nav-step is-active" type="button" data-view="project" aria-current="step">
-          <span class="step-number">01</span>
-          <span><strong>建立项目</strong><small>确定这次内容任务</small></span>
+          <span class="step-number">01</span><span><strong>建立项目</strong><small>确定这次内容任务</small></span>
         </button>
         <button class="nav-step" type="button" data-view="knowledge">
-          <span class="step-number">02</span>
-          <span><strong>准备知识</strong><small>上传可靠的本地资料</small></span>
+          <span class="step-number">02</span><span><strong>准备知识</strong><small>上传可靠的本地资料</small></span>
         </button>
         <button class="nav-step" type="button" data-view="topic">
-          <span class="step-number">03</span>
-          <span><strong>选择主题</strong><small>启动工作流并挑选方向</small></span>
+          <span class="step-number">03</span><span><strong>选择主题</strong><small>启动工作流并挑选方向</small></span>
         </button>
         <button class="nav-step" type="button" data-view="review">
-          <span class="step-number">04</span>
-          <span><strong>审核草稿</strong><small>检查事实、表达与风险</small></span>
+          <span class="step-number">04</span><span><strong>审核草稿</strong><small>检查事实、表达与风险</small></span>
         </button>
         <button class="nav-step" type="button" data-view="outputs">
-          <span class="step-number">05</span>
-          <span><strong>查看产物</strong><small>预览三个渠道版本</small></span>
+          <span class="step-number">05</span><span><strong>查看产物</strong><small>预览三个渠道版本</small></span>
         </button>
         <button class="nav-step" type="button" data-view="export">
-          <span class="step-number">06</span>
-          <span><strong>打包导出</strong><small>下载完整发布材料</small></span>
+          <span class="step-number">06</span><span><strong>打包导出</strong><small>下载完整发布材料</small></span>
         </button>
       </nav>
 
       <div class="sidebar-status">
         <span class="status-dot" id="apiStatusDot" aria-hidden="true"></span>
-        <span><strong id="apiStatusText">正在连接服务</strong><small>FastAPI 本地环境</small></span>
+        <span><strong id="apiStatusText">正在连接服务</strong><small id="providerLabel">Provider · {{ llm_provider }}</small></span>
       </div>
     </aside>
 
     <main class="workspace">
       <header class="workspace-header">
         <div>
-          <p class="eyebrow">阶段七 · 管理页面 v0</p>
+          <p class="eyebrow">内容生产控制台</p>
           <h1 id="pageTitle">先建立一个内容项目</h1>
           <p class="page-summary" id="pageSummary">项目是整条内容工作流的容器。创建后，页面会记住它，方便你继续下一步。</p>
         </div>
         <div class="project-chip" id="projectChip" hidden>
           <span>当前项目</span>
           <strong id="projectChipTitle"></strong>
+          <button type="button" id="newProjectButton">新建另一个项目</button>
         </div>
       </header>
 
@@ -68,12 +66,8 @@
           <article class="primary-panel">
             <div class="panel-heading">
               <span class="section-index">01 / 06</span>
-              <div>
-                <h2>创建内容项目</h2>
-                <p>用一个清晰的标题描述这次要完成的内容。</p>
-              </div>
+              <div><h2>创建内容项目</h2><p>用一个清晰的标题描述这次要完成的内容。</p></div>
             </div>
-
             <form id="projectForm" class="stack-form">
               <label for="projectTitle">项目名称</label>
               <div class="field-row">
@@ -83,18 +77,16 @@
               </div>
               <p class="field-hint">建议包含宠物类型、症状或内容主题，之后查找会更容易。</p>
             </form>
-
             <div class="feedback" id="projectFeedback" role="status" aria-live="polite" hidden></div>
           </article>
-
           <aside class="context-panel">
-            <p class="context-label">这一阶段会完成什么</p>
+            <p class="context-label">工作流说明</p>
             <ol class="quiet-list">
               <li><span>1</span>建立独立的内容任务</li>
               <li><span>2</span>关联知识、草稿和审核记录</li>
               <li><span>3</span>保存后续生成的渠道产物</li>
             </ol>
-            <p class="privacy-note">所有数据目前保存在本机 SQLite，不会自动上传到外部服务。</p>
+            <p class="privacy-note">所有业务数据保存在本机 SQLite。只有启用 Doubao Provider 时，检索证据才会发送给配置的模型服务。</p>
           </aside>
         </div>
       </section>
@@ -102,83 +94,108 @@
       <section class="view-panel" id="view-knowledge" aria-labelledby="knowledgeTitle">
         <div class="panel-heading">
           <span class="section-index">02 / 06</span>
-          <div>
-            <h2 id="knowledgeTitle">准备知识资料</h2>
-            <p>上传 Markdown 或文本文件，让后续草稿有真实依据。</p>
-          </div>
+          <div><h2 id="knowledgeTitle">准备知识资料</h2><p>上传 Markdown 或文本文件，让后续草稿有真实依据。</p></div>
         </div>
-        <div class="placeholder-module">
-          <div class="placeholder-copy">
-            <span class="module-tag">UPLOAD MODULE</span>
-            <h3>知识上传区</h3>
-            <p>下一版将在这里接入文件选择、物种、生命阶段和来源信息，并显示已有文档。</p>
-          </div>
-          <div class="upload-outline" aria-hidden="true"><span>MD / TXT</span><strong>文件拖放区域</strong></div>
+        <div class="knowledge-layout">
+          <form id="knowledgeForm" class="form-panel" enctype="multipart/form-data">
+            <div class="form-section-title"><span>UPLOAD</span><h3>上传知识文档</h3></div>
+            <label class="file-drop" for="knowledgeFile" id="fileDrop">
+              <input id="knowledgeFile" name="file" type="file" accept=".md,.txt,text/markdown,text/plain" required>
+              <strong id="fileDropTitle">选择 Markdown 或 TXT 文件</strong>
+              <small id="fileDropHint">文件使用 UTF-8 编码，单次上传一份资料</small>
+            </label>
+            <div class="form-grid">
+              <label>文档标题<input id="knowledgeTitleInput" name="title" type="text" maxlength="200" required placeholder="例如：成年猫呕吐观察指南"></label>
+              <label>来源名称<input id="sourceName" name="source_name" type="text" maxlength="200" required placeholder="例如：本地兽医科普资料"></label>
+              <label>宠物类型<select id="knowledgeSpecies" name="species"><option value="cat">猫</option><option value="dog">狗</option></select></label>
+              <label>生命阶段<select id="knowledgeLifeStage" name="life_stage"><option value="young">幼年</option><option value="adult" selected>成年</option><option value="senior">老年</option></select></label>
+            </div>
+            <button class="button button-primary button-block" id="uploadKnowledgeButton" type="submit">上传并建立索引</button>
+            <div class="feedback" id="knowledgeFeedback" role="status" aria-live="polite" hidden></div>
+          </form>
+          <aside class="list-panel">
+            <div class="list-heading"><div><span>LIBRARY</span><h3>已入库资料</h3></div><button class="text-button" id="refreshDocumentsButton" type="button">刷新</button></div>
+            <div id="knowledgeDocuments" class="document-list"><div class="empty-compact">正在加载知识文档…</div></div>
+          </aside>
         </div>
       </section>
 
       <section class="view-panel" id="view-topic" aria-labelledby="topicTitle">
         <div class="panel-heading">
           <span class="section-index">03 / 06</span>
-          <div>
-            <h2 id="topicTitle">启动工作流并选择主题</h2>
-            <p>根据宠物类型、生命阶段和关键词生成候选方向。</p>
-          </div>
+          <div><h2 id="topicTitle">启动工作流并选择主题</h2><p>根据宠物类型、生命阶段和关键词生成候选方向。</p></div>
         </div>
-        <div class="topic-preview" aria-label="候选主题布局预览">
-          <div class="filter-placeholder"><span>物种</span><span>生命阶段</span><span>关键词</span><button disabled>生成候选主题</button></div>
-          <div class="empty-state"><span class="empty-mark">03</span><h3>候选主题将在这里出现</h3><p>先完成项目和知识准备，再启动内容工作流。</p></div>
+        <div class="workflow-card">
+          <form id="workflowForm" class="workflow-form">
+            <label>宠物类型<select id="workflowSpecies"><option value="cat">猫</option><option value="dog">狗</option></select></label>
+            <label>生命阶段<select id="workflowLifeStage"><option value="young">幼年</option><option value="adult" selected>成年</option><option value="senior">老年</option></select></label>
+            <label class="keyword-field">主题关键词<input id="seedTerms" type="text" required placeholder="例如：呕吐、饮水减少（用逗号分隔）"></label>
+            <button class="button button-primary" id="startWorkflowButton" type="submit">生成候选主题</button>
+          </form>
+          <div class="feedback" id="workflowFeedback" role="status" aria-live="polite" hidden></div>
+          <div id="topicCandidates" class="topic-candidates">
+            <div class="empty-state"><span class="empty-mark">03</span><h3>候选主题将在这里出现</h3><p>先建立项目并准备相关知识，再启动内容工作流。</p></div>
+          </div>
         </div>
       </section>
 
       <section class="view-panel" id="view-review" aria-labelledby="reviewTitle">
-        <div class="panel-heading">
+        <div class="panel-heading review-heading">
           <span class="section-index">04 / 06</span>
-          <div>
-            <h2 id="reviewTitle">在发布前认真审核</h2>
-            <p>草稿正文、风险提示和引用证据会并排呈现。</p>
-          </div>
+          <div><h2 id="reviewTitle">在发布前认真审核</h2><p>检查草稿正文、风险提示和真实引用证据。</p></div>
+          <span class="state-badge" id="reviewStatus">等待草稿</span>
         </div>
-        <div class="review-preview">
-          <div class="document-placeholder"><span></span><span></span><span></span><span></span></div>
-          <aside><span class="module-tag">EVIDENCE</span><h3>引用与安全检查</h3><p>确认每条健康建议有知识片段支持，并保留兽医诊疗免责声明。</p></aside>
+        <div id="reviewEmpty" class="empty-state bordered"><span class="empty-mark">04</span><h3>当前没有待审核草稿</h3><p>选择主题后，工作流会在这里等待你的决定。</p></div>
+        <div id="reviewContent" hidden>
+          <div class="review-layout">
+            <article class="draft-paper" id="draftPreview"></article>
+            <aside class="evidence-panel"><div class="list-heading"><div><span>EVIDENCE</span><h3>引用依据</h3></div></div><div id="citationList"></div></aside>
+          </div>
+          <div class="review-actions" id="reviewActions">
+            <p>批准后将调用当前 Provider 生成三类渠道产物。</p>
+            <div><button class="button button-secondary" id="openRejectButton" type="button">退回修改</button><button class="button button-primary" id="approveButton" type="button">批准并生成产物</button></div>
+          </div>
+          <form id="rejectForm" class="reject-panel" hidden>
+            <div><span>REJECT WITH FEEDBACK</span><h3>告诉工作流需要修改什么</h3></div>
+            <label>退回类型<select id="rejectionType"><option value="expression">表达问题：保留证据重新生成</option><option value="fact">事实问题：重新检索证据</option></select></label>
+            <label>修改意见<textarea id="rejectionFeedback" required maxlength="2000" placeholder="请具体说明需要修改的地方"></textarea></label>
+            <div class="form-actions"><button class="button button-ghost" id="cancelRejectButton" type="button">取消</button><button class="button button-secondary" type="submit">确认退回</button></div>
+          </form>
+          <div class="feedback" id="reviewFeedback" role="status" aria-live="polite" hidden></div>
         </div>
       </section>
 
       <section class="view-panel" id="view-outputs" aria-labelledby="outputsTitle">
         <div class="panel-heading">
           <span class="section-index">05 / 06</span>
-          <div>
-            <h2 id="outputsTitle">一份草稿，三个渠道版本</h2>
-            <p>批准草稿后自动生成并集中预览。</p>
-          </div>
+          <div><h2 id="outputsTitle">一份草稿，三个渠道版本</h2><p>批准后自动生成，可在这里切换预览。</p></div>
         </div>
-        <div class="output-grid">
-          <article><span>TXT</span><h3>小红书文案</h3><p>正文、标签和免责声明</p></article>
-          <article><span>HTML</span><h3>微信文章</h3><p>排版正文和引用来源</p></article>
-          <article><span>JSON</span><h3>三张卡片计划</h3><p>封面、观察和就医提醒</p></article>
+        <div id="outputsEmpty" class="empty-state bordered"><span class="empty-mark">05</span><h3>还没有可预览的渠道内容</h3><p>审核批准后，工作流会自动生成三个版本。</p></div>
+        <div id="outputsContent" hidden>
+          <div class="output-tabs" id="outputTabs" role="tablist" aria-label="渠道产物"></div>
+          <div class="output-preview" id="outputPreview" role="tabpanel"></div>
         </div>
       </section>
 
       <section class="view-panel" id="view-export" aria-labelledby="exportTitle">
         <div class="panel-heading">
           <span class="section-index">06 / 06</span>
-          <div>
-            <h2 id="exportTitle">把完整发布材料带走</h2>
-            <p>渠道文件、引用和清单会汇总成一个 ZIP。</p>
-          </div>
+          <div><h2 id="exportTitle">把完整发布材料带走</h2><p>渠道文件、引用和清单会汇总成一个 ZIP。</p></div>
         </div>
         <div class="export-preview">
-          <div><span class="package-label">EXPORT PACKAGE</span><h3>等待审核通过</h3><p>完成前面的步骤后，即可在这里下载版本明确、引用可追踪的发布包。</p></div>
-          <button class="button button-primary" type="button" disabled>下载 ZIP</button>
+          <div><span class="package-label">EXPORT PACKAGE</span><h3 id="exportStatusTitle">等待审核通过</h3><p id="exportStatusText">完成前面的步骤后，即可下载版本明确、引用可追踪的发布包。</p><ul class="package-files"><li>xiaohongshu.txt</li><li>wechat.html</li><li>card-plan.json</li><li>citations.json</li><li>manifest.json</li></ul></div>
+          <button class="button button-light" type="button" id="downloadExportButton" disabled>下载 ZIP</button>
         </div>
+        <div class="feedback" id="exportFeedback" role="status" aria-live="polite" hidden></div>
       </section>
 
       <footer class="workspace-footer">
-        <span>本地优先 · 当前使用 Fake AI Provider</span>
+        <span>本地优先 · <strong id="footerProvider">{{ llm_provider }}</strong> Provider</span>
         <a href="/docs">打开 API 文档</a>
       </footer>
     </main>
   </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

@@ -1,7 +1,8 @@
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -60,6 +61,40 @@ def list_artifacts(
             .order_by(Artifact.created_at, Artifact.artifact_type)
         )
     )
+
+
+@router.get("/{project_id}/artifacts/{artifact_id}/content")
+def get_artifact_content(
+    project_id: str,
+    artifact_id: str,
+    db: Annotated[Session, Depends(get_db)],
+) -> Response:
+    require_project(db, project_id)
+    artifact = db.get(Artifact, artifact_id)
+    if artifact is None or artifact.project_id != project_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Artifact not found",
+        )
+
+    file_path = Path(artifact.file_path)
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Artifact file not found",
+        )
+    media_types = {
+        "xiaohongshu": "text/plain",
+        "wechat": "text/html",
+        "card_plan": "application/json",
+    }
+    media_type = media_types.get(artifact.artifact_type)
+    if media_type is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Artifact type is not previewable",
+        )
+    return Response(file_path.read_bytes(), media_type=media_type)
 
 
 @router.post("/{project_id}/export", response_class=FileResponse)

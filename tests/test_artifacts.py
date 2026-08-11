@@ -87,6 +87,19 @@ def test_approval_generates_artifacts_and_export_package(
     }
     assert {item["draft_version_id"] for item in artifacts} == {draft_version_id}
 
+    preview_responses = {
+        item["artifact_type"]: client.get(
+            f"/api/v1/projects/{project_id}/artifacts/{item['id']}/content"
+        )
+        for item in artifacts
+    }
+    assert preview_responses["xiaohongshu"].status_code == 200
+    assert "仅供科普" in preview_responses["xiaohongshu"].text
+    assert preview_responses["wechat"].status_code == 200
+    assert "引用来源" in preview_responses["wechat"].text
+    assert preview_responses["card_plan"].status_code == 200
+    assert len(preview_responses["card_plan"].json()["cards"]) == 3
+
     paths = {item["artifact_type"]: Path(item["file_path"]) for item in artifacts}
     xhs_text = paths["xiaohongshu"].read_text(encoding="utf-8")
     assert "呕吐" in xhs_text
@@ -162,3 +175,13 @@ def test_artifact_endpoints_return_404_for_missing_project(
     assert client.get("/api/v1/projects/missing/drafts").status_code == 404
     assert client.get("/api/v1/projects/missing/artifacts").status_code == 404
     assert client.post("/api/v1/projects/missing/export").status_code == 404
+
+
+def test_artifact_content_rejects_missing_artifact(
+    client: TestClient,
+) -> None:
+    project_id = create_project(client, "缺失产物测试")
+
+    response = client.get(f"/api/v1/projects/{project_id}/artifacts/missing/content")
+
+    assert response.status_code == 404
