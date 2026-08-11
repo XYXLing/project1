@@ -19,6 +19,27 @@ def test_create_and_get_project(client: TestClient) -> None:
     assert get_response.json() == created_project
 
 
+def test_project_and_workflow_can_start_without_knowledge_upload(
+    client: TestClient,
+) -> None:
+    project = client.post(
+        "/api/v1/projects",
+        json={"title": "无需知识库也能先建项目"},
+    ).json()
+
+    workflow = client.post(
+        f"/api/v1/projects/{project['id']}/workflow/start",
+        json={
+            "species": "cat",
+            "life_stage": "adult",
+            "seed_terms": ["呕吐"],
+        },
+    )
+
+    assert workflow.status_code == 201
+    assert workflow.json()["status"] == "waiting_topic"
+
+
 def test_get_missing_project_returns_not_found(client: TestClient) -> None:
     response = client.get("/api/v1/projects/missing-project")
 

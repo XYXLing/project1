@@ -12,6 +12,9 @@ def test_dashboard_page_loads(client: TestClient) -> None:
     assert "workflowForm" in response.text
     assert "approveButton" in response.text
     assert "downloadExportButton" in response.text
+    assert "addKnowledgeButton" in response.text
+    assert "知识库是独立资源" in response.text
+    assert "不会生成 PNG/JPG 图片" in response.text
 
 
 def test_dashboard_static_assets_load(client: TestClient) -> None:

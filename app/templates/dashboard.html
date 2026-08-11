@@ -25,7 +25,7 @@
           <span class="step-number">01</span><span><strong>建立项目</strong><small>确定这次内容任务</small></span>
         </button>
         <button class="nav-step" type="button" data-view="knowledge">
-          <span class="step-number">02</span><span><strong>准备知识</strong><small>上传可靠的本地资料</small></span>
+          <span class="step-number">02</span><span><strong>知识库（可选）</strong><small>有需要再添加资料</small></span>
         </button>
         <button class="nav-step" type="button" data-view="topic">
           <span class="step-number">03</span><span><strong>选择主题</strong><small>启动工作流并挑选方向</small></span>
@@ -66,7 +66,7 @@
           <article class="primary-panel">
             <div class="panel-heading">
               <span class="section-index">01 / 06</span>
-              <div><h2>创建内容项目</h2><p>用一个清晰的标题描述这次要完成的内容。</p></div>
+              <div><h2>创建内容项目</h2><p>用一个清晰的标题描述这次要完成的内容。知识库是独立资源，不是创建项目的前置条件。</p></div>
             </div>
             <form id="projectForm" class="stack-form">
               <label for="projectTitle">项目名称</label>
@@ -77,13 +77,17 @@
               </div>
               <p class="field-hint">建议包含宠物类型、症状或内容主题，之后查找会更容易。</p>
             </form>
+            <div class="project-actions">
+              <button class="button button-secondary" id="addKnowledgeButton" type="button">添加知识资料</button>
+              <button class="button button-ghost" id="startTopicFromProject" type="button">直接开始工作流</button>
+            </div>
             <div class="feedback" id="projectFeedback" role="status" aria-live="polite" hidden></div>
           </article>
           <aside class="context-panel">
             <p class="context-label">工作流说明</p>
             <ol class="quiet-list">
               <li><span>1</span>建立独立的内容任务</li>
-              <li><span>2</span>关联知识、草稿和审核记录</li>
+              <li><span>2</span>有需要时添加知识库资料</li>
               <li><span>3</span>保存后续生成的渠道产物</li>
             </ol>
             <p class="privacy-note">所有业务数据保存在本机 SQLite。只有启用 Doubao Provider 时，检索证据才会发送给配置的模型服务。</p>
@@ -94,7 +98,7 @@
       <section class="view-panel" id="view-knowledge" aria-labelledby="knowledgeTitle">
         <div class="panel-heading">
           <span class="section-index">02 / 06</span>
-          <div><h2 id="knowledgeTitle">准备知识资料</h2><p>上传 Markdown 或文本文件，让后续草稿有真实依据。</p></div>
+          <div><h2 id="knowledgeTitle">添加知识库资料</h2><p>知识库独立于项目，可先创建项目，也可以在多个项目之间复用。</p></div>
         </div>
         <div class="knowledge-layout">
           <form id="knowledgeForm" class="form-panel" enctype="multipart/form-data">
@@ -168,11 +172,12 @@
       <section class="view-panel" id="view-outputs" aria-labelledby="outputsTitle">
         <div class="panel-heading">
           <span class="section-index">05 / 06</span>
-          <div><h2 id="outputsTitle">一份草稿，三个渠道版本</h2><p>批准后自动生成，可在这里切换预览。</p></div>
+          <div><h2 id="outputsTitle">一份草稿，三个渠道版本</h2><p>批准后自动生成，可在这里切换预览。当前阶段不会生成 PNG/JPG 图片。</p></div>
         </div>
         <div id="outputsEmpty" class="empty-state bordered"><span class="empty-mark">05</span><h3>还没有可预览的渠道内容</h3><p>审核批准后，工作流会自动生成三个版本。</p></div>
         <div id="outputsContent" hidden>
           <div class="output-tabs" id="outputTabs" role="tablist" aria-label="渠道产物"></div>
+          <p class="image-generation-note"><strong>图片生成说明：</strong>当前产物中的卡片计划是图片内容策划 JSON，不是实际图片文件；本阶段未接入图像生成模型。</p>
           <div class="output-preview" id="outputPreview" role="tabpanel"></div>
         </div>
       </section>

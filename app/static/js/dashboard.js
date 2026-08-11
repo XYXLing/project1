@@ -160,9 +160,12 @@ async function createProject(event) {
       body: JSON.stringify({ title }),
     });
     saveProject(project);
-    showFeedback("projectFeedback", "项目已创建，接下来请准备知识资料。", "success");
-    await loadDocuments();
-    window.setTimeout(() => switchView("knowledge"), 450);
+    showFeedback(
+      "projectFeedback",
+      "项目已创建。可以直接开始工作流，也可以选择补充知识资料。",
+      "success",
+    );
+    showToast("项目已创建，可以直接开始工作流");
   } catch (error) {
     showFeedback("projectFeedback", error.message, "error");
   } finally {
@@ -559,6 +562,8 @@ function bindEvents() {
   document.querySelectorAll(".nav-step").forEach((button) => button.addEventListener("click", () => switchView(button.dataset.view)));
   document.querySelector("#projectForm").addEventListener("submit", createProject);
   document.querySelector("#newProjectButton").addEventListener("click", clearProject);
+  document.querySelector("#addKnowledgeButton").addEventListener("click", () => switchView("knowledge"));
+  document.querySelector("#startTopicFromProject").addEventListener("click", () => switchView("topic"));
   document.querySelector("#knowledgeForm").addEventListener("submit", uploadKnowledge);
   document.querySelector("#knowledgeFile").addEventListener("change", updateFileDrop);
   document.querySelector("#refreshDocumentsButton").addEventListener("click", loadDocuments);
